@@ -1,0 +1,30 @@
+/* Thermal receipt print styles — used by orders/bill.html */
+@media print {
+  /* Hide all non-receipt chrome */
+  nav,
+  .no-print,
+  .site-header,
+  .sidebar,
+  .main-wrap .topbar,
+  .page-body > *:not(.receipt) {
+    display: none !important;
+  }
+
+  body {
+    background: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  .receipt {
+    box-shadow: none !important;
+    width: 72mm !important;
+    margin: 0 auto !important;
+  }
+
+  @page {
+    size: 80mm auto;
+    margin: 4mm 2mm;
+  }
+}

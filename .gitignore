@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+myenv/
+venv/
+env/
+.venv/
+
+# Django
+*.log
+
+# Environment variables / secrets
+.env
+.env.*
+!.env.example
+
+# kiro
+.kiro/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Django static/media generated files
+staticfiles/
+
+# Temporary files
+*.tmp
+*.bak

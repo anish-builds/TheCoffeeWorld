@@ -1,0 +1,671 @@
+{% load menu_extras %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu | Coffee World Kalinageshwor Kathmandu</title>
+<meta name="description" content="Explore the full menu at Coffee World in Kalinageshwor, Kathmandu — coffee, cold beverages, tea, pastries and snacks with pricing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dark:#1a1512;
+    --dark-2:#241c17;
+    --cream:#e6d7bf;
+    --cream-2:#efe2c9;
+    --offwhite:#f7f3ec;
+    --maroon:#4a1420;
+    --maroon-light:#6b1f2e;
+    --footer:#2a1f18;
+    --gold:#e0a53c;
+    --ink:#2b2019;
+    --ink-soft:#6b5f56;
+    --paper:#fffdfa;
+    --line:#e4d9c8;
+    --radius-lg:18px;
+    --radius-md:12px;
+    --radius-sm:8px;
+    --shadow:0 20px 45px -20px rgba(26,21,18,0.35);
+    --container:1200px;
+    --font-display:'Playfair Display', serif;
+    --font-body:'Jost', sans-serif;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    color:var(--ink);
+    background:var(--offwhite);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  img{max-width:100%;display:block;}
+  a{color:inherit;text-decoration:none;}
+  ul{list-style:none;margin:0;padding:0;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  .container{
+    width:100%;
+    max-width:var(--container);
+    margin:0 auto;
+    padding:0 32px;
+  }
+  section{position:relative;}
+  ::selection{background:var(--maroon);color:#fff;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  .reveal{opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease;}
+  .reveal.is-visible{opacity:1; transform:translateY(0);}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding:15px 32px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-2px);}
+  .btn-light{ background:var(--paper); color:var(--ink); }
+  .btn-light:hover{box-shadow:0 14px 30px -12px rgba(255,255,255,0.35);}
+  .btn-maroon{ background:var(--maroon); color:#fff; padding:11px 22px; font-size:12px; }
+  .btn-maroon:hover{background:var(--maroon-light); box-shadow:0 14px 26px -14px rgba(74,20,32,0.7);}
+  .btn-dark{ background:var(--dark); color:var(--cream-2); }
+  .btn-dark:hover{background:#000; box-shadow:0 14px 30px -14px rgba(0,0,0,0.6);}
+  .btn-outline{ background:transparent; border:1px solid rgba(43,32,25,0.25); color:var(--ink); }
+
+  .eyebrow{
+    display:inline-block;
+    font-family:var(--font-body);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:0 0 14px;
+  }
+  .section-heading{ text-align:center; margin:0 0 16px; }
+  .section-heading .eyebrow{color:var(--maroon);}
+  .section-heading h2{
+    font-family:var(--font-display);
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.32em;
+    text-transform:uppercase;
+    margin:0;
+    color:var(--ink);
+  }
+  .section-subtitle{
+    text-align:center;
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0 0 44px;
+  }
+  .script-label{
+    display:block;
+    text-align:center;
+    font-family:var(--font-display);
+    font-style:italic;
+    font-size:20px;
+    color:var(--maroon);
+    margin-bottom:6px;
+  }
+
+  /* ================= HEADER ================= */
+  .site-header{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:200;
+    padding:22px 0;
+    background:rgba(26,21,18,0.92);
+    backdrop-filter:blur(10px);
+    transition:padding .35s ease, box-shadow .35s ease;
+  }
+  .site-header.scrolled{ padding:14px 0; box-shadow:0 12px 30px -18px rgba(0,0,0,0.5); }
+  .header-inner{ display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .logo{
+    font-family:var(--font-display);
+    font-style:italic;
+    font-weight:600;
+    font-size:26px;
+    color:#fff;
+    letter-spacing:.01em;
+  }
+  .main-nav ul{ display:flex; gap:38px; }
+  .main-nav a{
+    font-size:13px;
+    font-weight:500;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:rgba(255,255,255,0.82);
+    position:relative;
+    padding-bottom:4px;
+    transition:color .2s ease;
+  }
+  .main-nav a::after{
+    content:"";
+    position:absolute;
+    left:0; bottom:0;
+    width:0; height:1px;
+    background:var(--gold);
+    transition:width .25s ease;
+  }
+  .main-nav a:hover, .main-nav a.active{color:#fff;}
+  .main-nav a:hover::after, .main-nav a.active::after{width:100%;}
+  .header-actions{ display:flex; align-items:center; gap:8px; }
+  .icon-btn{
+    width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;
+    color:#fff;
+    transition:background .2s ease;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,0.12);}
+  .icon-btn svg{width:18px;height:18px;}
+  .menu-toggle{ display:none; width:40px;height:40px; align-items:center;justify-content:center; color:#fff; }
+
+  /* ================= PAGE HERO (compact) ================= */
+  .page-hero{
+    position:relative;
+    padding:170px 0 76px;
+    text-align:center;
+    overflow:hidden;
+    background:
+      radial-gradient(900px 500px at 108% -10%, rgba(224,165,60,0.16), transparent 62%),
+      radial-gradient(760px 560px at -12% 110%, rgba(107,31,46,0.5), transparent 60%),
+      var(--dark);
+  }
+  .page-hero::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    opacity:.5;
+    mix-blend-mode:overlay;
+    pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  .page-hero-inner{ position:relative; z-index:2; }
+  .breadcrumb{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:rgba(255,255,255,0.5);
+    margin-bottom:18px;
+  }
+  .breadcrumb a{ color:rgba(255,255,255,0.8); transition:color .2s ease; }
+  .breadcrumb a:hover{ color:var(--gold); }
+  .page-hero h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(34px, 4.6vw, 54px);
+    color:#fff;
+    margin:0 0 16px;
+  }
+  .page-hero h1 em{ font-style:italic; font-weight:600; color:var(--gold); }
+  .page-hero p{
+    max-width:520px;
+    margin:0 auto;
+    font-size:15px;
+    line-height:1.85;
+    color:rgba(255,255,255,0.62);
+  }
+
+  /* ================= FILTER BAR ================= */
+  .filter-section{
+    background:var(--offwhite);
+    padding:44px 0 0;
+  }
+  .filter-bar{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .filter-btn{
+    padding:10px 22px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    transition:background .22s ease, color .22s ease, border-color .22s ease, transform .2s ease;
+  }
+  .filter-btn:hover{ transform:translateY(-2px); border-color:var(--maroon); color:var(--maroon); }
+  .filter-btn.active{ background:var(--maroon); border-color:var(--maroon); color:#fff; }
+  .filter-count{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    letter-spacing:.04em;
+    margin:18px 0 0;
+  }
+
+  /* ================= MENU GRID ================= */
+  .menu-catalog{
+    padding:44px 0 100px;
+    background:var(--offwhite);
+  }
+  .menu-page-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:26px;
+  }
+  .menu-item-card{
+    background:var(--paper);
+    border-radius:var(--radius-lg);
+    overflow:hidden;
+    border:1px solid var(--line);
+    transition:transform .35s ease, box-shadow .35s ease, opacity .3s ease;
+    display:flex;
+    flex-direction:column;
+  }
+  .menu-item-card:hover{ transform:translateY(-6px); box-shadow:var(--shadow); }
+  .menu-item-card[data-hidden="true"]{ display:none; }
+  .menu-item-card.unavailable{ opacity:.55; }
+  .item-media{
+    position:relative;
+    aspect-ratio:4/3;
+    overflow:hidden;
+    background:linear-gradient(135deg,var(--cream),var(--cream-2));
+  }
+  .item-media img{ width:100%; height:100%; object-fit:cover; transition:transform .5s ease; }
+  .menu-item-card:hover .item-media img{ transform:scale(1.08); }
+  .item-price-tag{
+    position:absolute;
+    top:14px; right:14px;
+    background:rgba(26,21,18,0.82);
+    backdrop-filter:blur(6px);
+    color:var(--gold);
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:14px;
+    padding:7px 14px;
+    border-radius:999px;
+  }
+  .item-badge{
+    position:absolute;
+    top:14px; left:14px;
+    background:var(--gold);
+    color:var(--dark);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    padding:6px 12px;
+    border-radius:999px;
+  }
+  .item-badge.soldout{ background:rgba(26,21,18,0.85); color:#fff; }
+  .item-body{
+    padding:20px 22px 22px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    flex:1;
+  }
+  .item-top-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .item-top-row h3{
+    font-family:var(--font-display);
+    font-size:18px;
+    font-weight:600;
+    margin:0;
+  }
+  .item-category{
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--maroon);
+  }
+  .item-body p{
+    font-size:12.5px;
+    line-height:1.65;
+    color:var(--ink-soft);
+    margin:0 0 6px;
+    flex:1;
+  }
+  .item-footer{
+    margin-top:auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .item-price{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:16px;
+    color:var(--ink);
+  }
+  .item-status{
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:#6b8f63;
+  }
+  .item-status.soldout{ color:#a34141; }
+
+  .empty-state{
+    display:none;
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+  .empty-state.show{ display:block; }
+
+  /* ================= CTA STRIP ================= */
+  .menu-cta-strip{
+    background:var(--dark);
+    padding:70px 0;
+    text-align:center;
+  }
+  .menu-cta-strip h2{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(24px,3vw,32px);
+    color:#fff;
+    margin:0 0 12px;
+  }
+  .menu-cta-strip p{
+    font-size:14px;
+    color:rgba(255,255,255,0.6);
+    margin:0 0 26px;
+  }
+  .menu-cta-strip .btn-row{
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+
+  /* ================= FOOTER ================= */
+  .site-footer{ background:var(--footer); color:rgba(255,255,255,0.75); padding:70px 0 0; }
+  .footer-grid{
+    display:grid;
+    grid-template-columns:1.4fr 1fr 1fr 1fr;
+    gap:28px;
+    padding-bottom:50px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .footer-brand .logo{ color:#fff; margin-bottom:14px; display:inline-block; }
+  .footer-brand p{ font-size:13px; line-height:1.8; color:rgba(255,255,255,0.5); max-width:220px; }
+  .footer-col h4{
+    font-size:12px; font-weight:600; letter-spacing:.14em;
+    text-transform:uppercase; color:#fff; margin:0 0 18px;
+  }
+  .footer-col ul{ display:flex; flex-direction:column; gap:11px; }
+  .footer-col li{ font-size:13px; color:rgba(255,255,255,0.55); }
+  .footer-col a{ font-size:13px; color:rgba(255,255,255,0.55); transition:color .2s ease, padding-left .2s ease; }
+  .footer-col a:hover{ color:var(--gold); padding-left:3px; }
+  .footer-bottom{ padding:22px 0; text-align:center; font-size:12px; color:rgba(255,255,255,0.4); letter-spacing:.03em; }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width:1024px){
+    .menu-page-grid{ grid-template-columns:repeat(2,1fr); }
+    .footer-grid{ grid-template-columns:1fr 1fr 1fr; }
+    .footer-brand{ grid-column:1/-1; }
+  }
+  @media (max-width:860px){
+    .main-nav{
+      position:fixed; top:0; right:0; height:100vh; width:min(320px,80vw);
+      background:var(--dark); padding:110px 36px 40px;
+      transform:translateX(100%); transition:transform .4s ease;
+      z-index:150; box-shadow:-20px 0 50px rgba(0,0,0,0.35);
+    }
+    .main-nav.open{ transform:translateX(0); }
+    .main-nav ul{ flex-direction:column; gap:26px; }
+    .main-nav a{ font-size:15px; }
+    .menu-toggle{ display:flex; }
+    .nav-scrim{
+      position:fixed; inset:0; background:rgba(0,0,0,0.5);
+      opacity:0; pointer-events:none; transition:opacity .3s ease; z-index:140;
+    }
+    .nav-scrim.open{ opacity:1; pointer-events:auto; }
+    .footer-grid{ grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:600px){
+    .container{ padding:0 20px; }
+    .page-hero{ padding-top:130px; }
+    .menu-page-grid{ grid-template-columns:1fr; }
+    .filter-bar{ gap:8px; }
+    .filter-btn{ padding:8px 16px; font-size:11px; }
+    .footer-grid{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="nav-scrim" id="navScrim"></div>
+
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    <a href="{% url 'home' %}" class="logo">Coffee World</a>
+    <nav class="main-nav" id="mainNav">
+      <ul>
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'menu:menu' %}" class="active">Menu</a></li>
+        <li><a href="{% url 'home' %}#about">About</a></li>
+        <li><a href="{% url 'home' %}#gallery">Gallery</a></li>
+        <li><a href="{% url 'home' %}#location">Location</a></li>
+        <li><a href="{% url 'home' %}#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      <a class="icon-btn" href="tel:+9779823226937" aria-label="Call Coffee World">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .3 2 .7 3a2 2 0 0 1-.5 2.1L8 10.1a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c1 .4 2 .6 3 .7a2 2 0 0 1 1.7 2Z"/></svg>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= PAGE HERO ================= -->
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div class="breadcrumb reveal">
+      <a href="{% url 'home' %}">Home</a>
+      <span>/</span>
+      <span style="color:#fff;">Menu</span>
+    </div>
+    <h1 class="reveal">Our Full <em>Menu.</em></h1>
+    <p class="reveal">Every coffee, cold beverage, tea, pastry and snack served at Coffee World Kalinageshwor — filter by category and find today's cup.</p>
+  </div>
+</section>
+
+<!-- ================= FILTER BAR ================= -->
+<section class="filter-section">
+  <div class="container">
+    <div class="filter-bar reveal" id="filterBar">
+      <button class="filter-btn active" data-filter="all">All Items</button>
+      {% for category in categories %}
+      <button class="filter-btn" data-filter="{{ category.slug }}">{{ category.name }}</button>
+      {% endfor %}
+    </div>
+    <p class="filter-count" id="filterCount"></p>
+  </div>
+</section>
+
+<!-- ================= MENU CATALOG ================= -->
+<section class="menu-catalog" id="menu">
+  <div class="container">
+    <div class="menu-page-grid" id="menuGrid">
+      {% for item in menu_items %}
+      <div class="menu-item-card reveal" data-id="{{ item.pk }}" data-category="{{ item.category.slug }}">
+        <div class="item-media">
+          <img src="{{ item|item_image_url }}" alt="{{ item.name }}" loading="lazy">
+          {% if item.is_featured %}
+          <span class="item-badge">Featured</span>
+          {% endif %}
+          <span class="item-price-tag">Rs. {{ item.price|floatformat:0 }}</span>
+        </div>
+        <div class="item-body">
+          <div class="item-top-row">
+            <h3>{{ item.name }}</h3>
+          </div>
+          <span class="item-category">{{ item.category.name }}</span>
+          <p>{{ item.description }}</p>
+          <div class="item-footer">
+            <span class="item-price">Rs. {{ item.price|floatformat:0 }}</span>
+            <span class="item-status">Available</span>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="empty-state show">Our menu is being updated — please check back soon.</p>
+      {% endfor %}
+    </div>
+    <p class="empty-state" id="emptyState">No items found in this category yet — check back soon.</p>
+  </div>
+</section>
+
+<!-- ================= CTA STRIP ================= -->
+<section class="menu-cta-strip">
+  <div class="container">
+    <h2>Ready for a coffee moment?</h2>
+    <p>Stop by Coffee World Kalinageshwor, Kathmandu — open daily from 6:00 AM.</p>
+    <div class="btn-row">
+      <a href="{% url 'home' %}#location" class="btn btn-light">Get Directions</a>
+      <a href="tel:+9779823226937" class="btn btn-outline" style="border-color:rgba(255,255,255,0.25); color:#fff;">Call Us</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="site-footer" id="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a href="{% url 'home' %}" class="logo">Coffee World</a>
+      <p>A welcoming coffee destination in Kalinageshwor, Kathmandu.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'menu:menu' %}">Menu</a></li>
+        <li><a href="{% url 'home' %}#about">About</a></li>
+        <li><a href="{% url 'home' %}#gallery">Gallery</a></li>
+        <li><a href="{% url 'home' %}#location">Location</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Visit</h4>
+      <ul>
+        <li>Kalinageshwor, Kathmandu</li>
+        <li>6:00 AM – 9:00 PM</li>
+        <li>Wednesday until 9:30 PM</li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <ul>
+        <li><a href="tel:+9779823226937">+977 9823226937</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 Coffee World. All rights reserved.</div>
+</footer>
+
+<script>
+  function applyFilter(filter){
+    var cards = document.querySelectorAll('.menu-item-card');
+    var visibleCount = 0;
+    cards.forEach(function(card){
+      var match = (filter === 'all') || (card.getAttribute('data-category') === filter);
+      card.setAttribute('data-hidden', match ? 'false' : 'true');
+      if(match) visibleCount++;
+    });
+    document.getElementById('emptyState').classList.toggle('show', visibleCount === 0);
+    var label = visibleCount === 1 ? 'item' : 'items';
+    document.getElementById('filterCount').textContent = visibleCount + ' ' + label + ' shown';
+  }
+
+  function observeReveals(){
+    document.querySelectorAll('.reveal:not(.is-visible)').forEach(function(el){
+      window.__menuIO.observe(el);
+    });
+  }
+
+(function(){
+  window.__menuIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){
+        entry.target.classList.add('is-visible');
+        window.__menuIO.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.15});
+
+  applyFilter('all');
+
+  document.addEventListener('error', function(e){
+    if(e.target && e.target.tagName === 'IMG'){
+      e.target.style.display = 'none';
+    }
+  }, true);
+
+  var header = document.getElementById('siteHeader');
+  function onScroll(){
+    if(window.scrollY > 40){ header.classList.add('scrolled'); }
+    else { header.classList.remove('scrolled'); }
+  }
+  window.addEventListener('scroll', onScroll);
+  onScroll();
+
+  var menuToggle = document.getElementById('menuToggle');
+  var mainNav = document.getElementById('mainNav');
+  var scrim = document.getElementById('navScrim');
+  function closeNav(){
+    mainNav.classList.remove('open');
+    scrim.classList.remove('open');
+  }
+  menuToggle.addEventListener('click', function(){
+    mainNav.classList.toggle('open');
+    scrim.classList.toggle('open');
+  });
+  scrim.addEventListener('click', closeNav);
+  mainNav.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', closeNav);
+  });
+
+  var filterBtns = document.querySelectorAll('.filter-btn');
+  filterBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      filterBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      applyFilter(btn.getAttribute('data-filter'));
+    });
+  });
+
+  observeReveals();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bill {{ order.order_number }} | Coffee World</title>
+  <style>
+    /* ── Screen wrapper ── */
+    body{
+      margin:0;
+      font-family:'Courier New',Courier,monospace;
+      background:#e8e8e8;
+      display:flex;flex-direction:column;align-items:center;
+      padding:30px 16px;
+      -webkit-print-color-adjust:exact;
+      print-color-adjust:exact;
+    }
+    .no-print{margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+    .no-print button,.no-print a{
+      padding:9px 20px;border-radius:8px;cursor:pointer;font-size:13px;
+      font-weight:600;border:none;font-family:inherit;text-decoration:none;
+      display:inline-block;
+    }
+    .btn-print{background:#4a1420;color:#fff;}
+    .btn-close{background:#e4d9c8;color:#2b2019;}
+
+    /* ── Receipt ── */
+    .receipt{
+      background:#fff;
+      width:72mm;          /* standard 80mm roll, ~72mm printable */
+      max-width:100%;
+      padding:6mm 5mm;
+      box-shadow:0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    /* ── Typography ── */
+    * { box-sizing:border-box; }
+    .tc{ text-align:center; }
+    .tr{ text-align:right; }
+    .bold{ font-weight:700; }
+    p,div{ margin:0;padding:0; }
+    hr{
+      border:none;
+      border-top:1px dashed #555;
+      margin:3mm 0;
+    }
+    .hr-solid{
+      border:none;
+      border-top:2px solid #000;
+      margin:3mm 0;
+    }
+
+    /* ── Header ── */
+    .brand{font-size:16pt;font-weight:700;letter-spacing:1px;margin-bottom:1mm;}
+    .sub-brand{font-size:8pt;margin-bottom:0.5mm;}
+    .address{font-size:7pt;color:#444;margin-bottom:2mm;}
+
+    /* ── Meta ── */
+    .meta-row{display:flex;justify-content:space-between;font-size:7.5pt;margin-bottom:1mm;}
+
+    /* ── Items table ── */
+    .items-header{display:flex;font-size:7pt;font-weight:700;margin-bottom:1mm;border-bottom:1px solid #555;padding-bottom:1mm;}
+    .items-header .col-item{flex:1;}
+    .items-header .col-qty{width:28px;text-align:right;}
+    .items-header .col-rate{width:48px;text-align:right;}
+    .items-header .col-amt{width:54px;text-align:right;}
+
+    .item-row{display:flex;align-items:baseline;font-size:7.5pt;margin-bottom:1.2mm;}
+    .item-row .col-item{flex:1;padding-right:4px;line-height:1.3;}
+    .item-row .col-qty{width:28px;text-align:right;}
+    .item-row .col-rate{width:48px;text-align:right;}
+    .item-row .col-amt{width:54px;text-align:right;}
+    .item-note{font-size:6.5pt;color:#555;padding-left:4px;margin-top:0.5mm;}
+
+    /* ── Totals ── */
+    .total-row{display:flex;justify-content:space-between;font-size:8pt;padding:0.8mm 0;}
+    .total-row.grand{font-size:11pt;font-weight:700;padding-top:2mm;}
+
+    /* ── Footer ── */
+    .footer{font-size:7pt;text-align:center;color:#555;margin-top:3mm;line-height:1.6;}
+    .footer .thank{font-size:9pt;font-weight:700;color:#000;display:block;margin-bottom:1mm;}
+
+    /* ── Print overrides ── */
+    @media print{
+      body{background:none;padding:0;display:block;}
+      .no-print{display:none !important;}
+      .receipt{
+        box-shadow:none;
+        width:72mm;
+        padding:0 2mm;
+      }
+      @page{
+        size:80mm auto;
+        margin:4mm 2mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="no-print">
+  <button class="btn-print" onclick="window.print()">🖨 Print Receipt</button>
+  {% if staff_view %}
+  <a class="btn-close" href="{% url 'dashboard:order_list' %}">← Orders</a>
+  {% else %}
+  <a class="btn-close" href="{% url 'orders:order_confirmation' order.pk %}">← Back</a>
+  {% endif %}
+</div>
+
+<div class="receipt">
+
+  <!-- Header -->
+  <div class="tc">
+    <div class="brand">COFFEE WORLD</div>
+    <div class="sub-brand">Kalinageshwor, Kathmandu</div>
+    <div class="address">Open daily 6:00 AM – 9:00 PM · Tel: 9823226937</div>
+  </div>
+
+  <hr>
+
+  <!-- Order meta -->
+  <div class="meta-row"><span>Order #</span><span class="bold">{{ order.order_number }}</span></div>
+  <div class="meta-row"><span>Table</span><span>{{ order.table }}</span></div>
+  <div class="meta-row"><span>Customer</span><span>{{ order.customer_name }}</span></div>
+  {% if order.customer_phone %}
+  <div class="meta-row"><span>Phone</span><span>{{ order.customer_phone }}</span></div>
+  {% endif %}
+  <div class="meta-row"><span>Date</span><span>{{ order.created_at|date:"d M Y" }}</span></div>
+  <div class="meta-row"><span>Time</span><span>{{ order.created_at|date:"H:i" }}</span></div>
+  <div class="meta-row"><span>Status</span><span class="bold">{{ order.get_status_display|upper }}</span></div>
+
+  <hr>
+
+  <!-- Items header -->
+  <div class="items-header">
+    <span class="col-item">ITEM</span>
+    <span class="col-qty">QTY</span>
+    <span class="col-rate">RATE</span>
+    <span class="col-amt">AMT</span>
+  </div>
+
+  <!-- Items -->
+  {% for line in order.items.all %}
+  <div class="item-row">
+    <span class="col-item">{{ line.menu_item.name }}</span>
+    <span class="col-qty">{{ line.quantity }}</span>
+    <span class="col-rate">{{ line.unit_price|floatformat:0 }}</span>
+    <span class="col-amt">{{ line.subtotal|floatformat:0 }}</span>
+  </div>
+  {% if line.note %}
+  <div class="item-note">↳ {{ line.note }}</div>
+  {% endif %}
+  {% endfor %}
+
+  <hr>
+
+  <!-- Totals -->
+  <div class="total-row"><span>Subtotal</span><span>Rs.{{ order.subtotal|floatformat:2 }}</span></div>
+  {% if order.discount %}
+  <div class="total-row"><span>Discount</span><span>-Rs.{{ order.discount|floatformat:2 }}</span></div>
+  {% endif %}
+  <div class="total-row"><span>VAT (13%)</span><span>Rs.{{ order.tax|floatformat:2 }}</span></div>
+  <div class="hr-solid"></div>
+  <div class="total-row grand"><span>TOTAL</span><span>Rs.{{ order.total|floatformat:2 }}</span></div>
+
+  <!-- Order note -->
+  {% if order.note %}
+  <hr>
+  <div style="font-size:7pt;"><span class="bold">Note:</span> {{ order.note }}</div>
+  {% endif %}
+
+  <hr>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span class="thank">Thank you for visiting!</span>
+    Payment by cash at the counter.<br>
+    Please retain this receipt.
+  </div>
+
+</div>
+
+</body>
+</html>

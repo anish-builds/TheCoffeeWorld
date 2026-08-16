@@ -1,0 +1,290 @@
+{% extends "base_staff.html" %}
+{% block title %}Order {{ order.order_number }}{% endblock %}
+{% block page_title %}Order {{ order.order_number }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .detail-grid{
+    display:grid;
+    grid-template-columns:1fr 300px;
+    gap:18px;
+    align-items:start;
+  }
+  @media(max-width:780px){
+    .detail-grid{grid-template-columns:1fr;}
+  }
+
+  /* status action buttons */
+  .status-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .status-actions form{margin:0;}
+
+  /* order items table */
+  .items-table{width:100%;border-collapse:collapse;}
+  .items-table th{
+    font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-soft);padding:8px 10px;text-align:left;
+    border-bottom:2px solid var(--line);white-space:nowrap;
+  }
+  .items-table td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .items-table tr:last-child td{border-bottom:none;}
+  .items-table .item-total{font-weight:600;}
+
+  /* summary rows */
+  .summary-table{width:100%;font-size:13px;border-collapse:collapse;}
+  .summary-table td{padding:5px 0;vertical-align:middle;}
+  .summary-table .lbl{color:var(--ink-soft);}
+  .summary-table .val{text-align:right;font-weight:500;}
+  .summary-table .grand td{
+    font-size:15px;font-weight:700;padding-top:8px;
+    border-top:1px solid var(--line);
+  }
+  .summary-divider{border:none;border-top:1px solid var(--line);margin:6px 0;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+
+  <!-- ── Left column ── -->
+  <div>
+
+    <!-- Items card -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <span class="card-title">Items</span>
+        <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      <div class="table-wrap">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unit Price</th>
+              <th>Qty</th>
+              <th>Subtotal</th>
+              {% if False %}<th>Note</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in order.items.all %}
+            <tr>
+              <td>
+                {{ line.menu_item.name }}
+                {% if line.note %}<div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">{{ line.note }}</div>{% endif %}
+              </td>
+              <td>Rs. {{ line.unit_price|floatformat:0 }}</td>
+              <td>{{ line.quantity }}</td>
+              <td class="item-total">Rs. {{ line.subtotal|floatformat:0 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if order.note %}
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:8px;">Order Note</div>
+      <p style="margin:0;color:var(--ink-soft);font-size:13px;">{{ order.note }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Status actions card -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px;">
+        {% if order.status == 'pending' %}Awaiting Confirmation
+        {% elif order.status == 'confirmed' %}Ready to Collect Payment
+        {% elif order.status == 'paid' %}Order Complete
+        {% elif order.status == 'cancelled' %}Order Cancelled
+        {% else %}Status: {{ order.get_status_display }}
+        {% endif %}
+      </div>
+
+      {% if allowed_next %}
+      <div class="status-actions">
+        {% for t in allowed_next %}
+        <form method="post" action="{% url 'dashboard:order_change_status' order.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="{{ t.value }}">
+          <input type="hidden" name="next" value="{% url 'dashboard:order_detail' order.pk %}">
+          <button type="submit" class="btn
+            {% if t.value == 'cancelled' %}btn-danger
+            {% elif t.value == 'paid' %}btn-success
+            {% elif t.value == 'confirmed' %}btn-primary
+            {% else %}btn-outline{% endif %}">
+            {% if t.value == 'confirmed' %}✓ Confirm Order
+            {% elif t.value == 'paid' %}$ Mark as Paid
+            {% elif t.value == 'cancelled' %}✕ Cancel Order
+            {% else %}→ {{ t.label }}{% endif %}
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--ink-soft);margin:0;font-size:13px;">
+        {% if order.status == 'paid' %}This order has been paid and is complete.
+        {% elif order.status == 'cancelled' %}This order was cancelled.
+        {% else %}No further actions available.{% endif %}
+      </p>
+      {% endif %}
+    </div>
+
+  </div><!-- /.left -->
+
+  <!-- ── Right column: summary ── -->
+  <div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title" style="margin-bottom:12px;">Summary</div>
+      <table class="summary-table">
+        <tr>
+          <td class="lbl">Table</td>
+          <td class="val"><strong>{{ order.table }}</strong></td>
+        </tr>
+        <tr>
+          <td class="lbl">Customer</td>
+          <td class="val">{{ order.customer_name }}</td>
+        </tr>
+        {% if order.customer_phone %}
+        <tr>
+          <td class="lbl">Phone</td>
+          <td class="val">{{ order.customer_phone }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td class="lbl">Placed</td>
+          <td class="val">{{ order.created_at|date:"d M Y, g:i A" }}</td>
+        </tr>
+        {% if order.completed_at %}
+        <tr>
+          <td class="lbl">Completed</td>
+          <td class="val">{{ order.completed_at|date:"d M Y, g:i A" }}</td>
+        </tr>
+        {% endif %}
+        <tr><td colspan="2"><hr class="summary-divider"></td></tr>
+        <tr>
+          <td class="lbl">Subtotal</td>
+          <td class="val">Rs. {{ order.subtotal|floatformat:2 }}</td>
+        </tr>
+        {% if order.discount %}
+        <tr>
+          <td class="lbl">Discount</td>
+          <td class="val" style="color:var(--green);">− Rs. {{ order.discount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td class="lbl">VAT (13%)</td>
+          <td class="val">Rs. {{ order.tax|floatformat:2 }}</td>
+        </tr>
+        <tr class="grand">
+          <td>Total</td>
+          <td style="text-align:right;">Rs. {{ order.total|floatformat:2 }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <a href="{% url 'dashboard:order_bill' order.pk %}"
+         class="btn btn-primary" target="_blank"
+         style="justify-content:center;">
+        🖨&nbsp;Print Bill
+      </a>
+      <a href="{% url 'dashboard:order_list' %}"
+         class="btn btn-outline"
+         style="justify-content:center;">
+        ← Back to Orders
+      </a>
+      <a href="{% url 'dashboard:home' %}"
+         class="btn btn-outline"
+         style="justify-content:center;">
+        ⌂ Dashboard
+      </a>
+      {% if order.status == 'paid' or order.status == 'cancelled' %}
+      <button type="button"
+              onclick="askDelete({{ order.pk }}, '{{ order.order_number|escapejs }}', {{ order.total|floatformat:0 }})"
+              class="btn btn-danger btn-sm"
+              style="justify-content:center;margin-top:4px;">
+        🗑 Delete Order
+      </button>
+      {% endif %}
+    </div>
+  </div><!-- /.right -->
+
+</div>
+
+{% if order.status == 'paid' or order.status == 'cancelled' %}
+<!-- ── Delete confirmation modal ── -->
+<div id="delModal" style="display:none;position:fixed;inset:0;background:rgba(26,21,18,.55);z-index:500;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--paper);border-radius:var(--radius-md);padding:26px 28px;width:100%;max-width:380px;box-shadow:0 20px 50px -18px rgba(26,21,18,.5);">
+    <div style="font-size:16px;font-weight:700;color:var(--red);margin:0 0 10px;">Confirm Delete</div>
+    <div id="delModalBody" style="font-size:13px;color:var(--ink-soft);line-height:1.6;margin-bottom:20px;"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeDelModal()">Cancel</button>
+      <button type="button" class="btn btn-danger btn-sm" id="delConfirmBtn">Delete</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var CSRF = '{{ csrf_token }}';
+var _delPk = null;
+
+function askDelete(pk, orderNum, total) {
+  _delPk = pk;
+  var modal = document.getElementById('delModal');
+  document.getElementById('delModalBody').innerHTML =
+    'Delete order <strong>' + orderNum + '</strong> (Rs.\u00a0' +
+    Number(total).toLocaleString('en-IN') + ')?' +
+    '<br><span style="font-size:12px;display:block;margin-top:6px;">This cannot be undone.</span>';
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDelModal() {
+  document.getElementById('delModal').style.display = 'none';
+  document.body.style.overflow = '';
+  _delPk = null;
+}
+
+// Close on backdrop click
+document.getElementById('delModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDelModal();
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDelModal();
+});
+
+document.getElementById('delConfirmBtn').addEventListener('click', function() {
+  if (!_delPk) return;
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+
+  fetch('/staff/orders/' + _delPk + '/delete/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.ok) {
+      // Redirect to order list after successful deletion
+      window.location.href = '/staff/orders/';
+    } else {
+      closeDelModal();
+      alert(d.error || 'Could not delete order.');
+      btn.disabled = false;
+      btn.textContent = 'Delete';
+    }
+  })
+  .catch(function() {
+    closeDelModal();
+    alert('Network error. Please refresh.');
+    btn.disabled = false;
+    btn.textContent = 'Delete';
+  });
+});
+</script>
+{% endblock %}

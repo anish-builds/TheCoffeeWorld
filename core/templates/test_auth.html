@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auth Test - Coffee World</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            background: #f0f0f0;
+        }
+        .box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #4a1420;
+        }
+        .status {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .yes {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        .no {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #4a1420;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 10px 5px;
+        }
+        .btn:hover {
+            background: #6b1f2e;
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>🔍 Authentication Status Test</h1>
+        
+        <h2>User Information:</h2>
+        
+        <div class="status {% if user.is_authenticated %}yes{% else %}no{% endif %}">
+            Authenticated: {% if user.is_authenticated %}✅ YES{% else %}❌ NO{% endif %}
+        </div>
+        
+        {% if user.is_authenticated %}
+        <div class="status {% if user.is_staff %}yes{% else %}no{% endif %}">
+            Is Staff: {% if user.is_staff %}✅ YES{% else %}❌ NO{% endif %}
+        </div>
+        
+        <div class="status yes">
+            Username: {{ user.username }}
+        </div>
+        
+        <div class="status yes">
+            User ID: {{ user.id }}
+        </div>
+        {% else %}
+        <div class="status no">
+            You are NOT logged in
+        </div>
+        {% endif %}
+        
+        <h2>Actions:</h2>
+        
+        {% if user.is_authenticated and user.is_staff %}
+            <a href="{% url 'home' %}" class="btn">Go to Homepage</a>
+            <a href="{% url 'accounts:logout' %}" class="btn" style="background:#dc3545;">Logout</a>
+            <p style="color: green;">✅ <strong>You SHOULD see the Logout button on homepage!</strong></p>
+        {% elif user.is_authenticated %}
+            <a href="{% url 'home' %}" class="btn">Go to Homepage</a>
+            <a href="{% url 'accounts:logout' %}" class="btn" style="background:#dc3545;">Logout</a>
+            <p style="color: orange;">⚠️ <strong>You are logged in but NOT staff. You won't see Logout on homepage.</strong></p>
+        {% else %}
+            <a href="{% url 'dashboard:staff_login' %}" class="btn">Staff Login</a>
+            <a href="{% url 'home' %}" class="btn">Go to Homepage</a>
+            <p style="color: red;">❌ <strong>You need to login first!</strong></p>
+        {% endif %}
+        
+        <hr style="margin: 30px 0;">
+        
+        <h2>Debug Info:</h2>
+        <pre style="background: #f8f9fa; padding: 15px; border-radius: 5px; font-size: 12px;">
+Request Path: {{ request.path }}
+User Object: {{ user }}
+User Type: {{ user.__class__.__name__ }}
+{% if user.is_authenticated %}
+User Groups: {% for group in user.groups.all %}{{ group.name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}
+User Permissions: {{ user.user_permissions.count }}
+{% endif %}
+        </pre>
+    </div>
+</body>
+</html>

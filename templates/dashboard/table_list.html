@@ -1,0 +1,695 @@
+{% extends "base_staff.html" %}
+{% block title %}Tables{% endblock %}
+{% block page_title %}Table Management{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── summary bar ── */
+  .summary-bar{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:14px;
+    margin-bottom:24px;
+  }
+  .summary-card{
+    background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius-md);padding:16px 18px;
+    display:flex;flex-direction:column;gap:4px;
+    box-shadow:var(--shadow);
+    cursor:pointer;transition:border-color .2s,transform .2s;
+  }
+  .summary-card:hover{border-color:var(--maroon);transform:translateY(-2px);}
+  .summary-card.active-filter{border-color:var(--maroon);background:var(--offwhite);}
+  .summary-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+  .summary-value{font-size:28px;font-weight:700;line-height:1;}
+  .sc-total   .summary-value{color:var(--ink);}
+  .sc-available .summary-value{color:#155724;}
+  .sc-occupied  .summary-value{color:#721c24;}
+  .sc-reserved  .summary-value{color:#084298;}
+  .sc-maintenance .summary-value{color:#856404;}
+
+  /* ── toolbar ── */
+  .toolbar{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  .search-wrap{
+    flex:1;min-width:180px;max-width:300px;position:relative;
+  }
+  .search-wrap input{
+    width:100%;padding:8px 12px 8px 34px;
+    border:1px solid var(--line);border-radius:8px;
+    font-size:13px;color:var(--ink);background:var(--paper);
+  }
+  .search-wrap input:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 3px rgba(74,20,32,.1);}
+  .search-icon{
+    position:absolute;left:10px;top:50%;transform:translateY(-50%);
+    color:var(--ink-soft);pointer-events:none;
+  }
+  .filter-pills{display:flex;gap:8px;flex-wrap:wrap;}
+  .pill{
+    padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+    background:var(--paper);font-size:11px;font-weight:600;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-soft);cursor:pointer;
+    transition:background .18s,color .18s,border-color .18s;
+  }
+  .pill:hover{border-color:var(--maroon);color:var(--maroon);}
+  .pill.active{background:var(--maroon);border-color:var(--maroon);color:#fff;}
+
+  /* ── table cards grid ── */
+  .tables-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:18px;
+  }
+
+  /* ── individual table card ── */
+  .tc{
+    background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius-md);overflow:hidden;
+    box-shadow:var(--shadow);
+    transition:transform .22s,box-shadow .22s;
+    display:flex;flex-direction:column;
+  }
+  .tc:hover{transform:translateY(-3px);box-shadow:0 10px 28px -10px rgba(26,21,18,.2);}
+  .tc[data-inactive="true"]{opacity:.55;}
+  .tc[data-hidden="true"]{display:none;}
+
+  .tc-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  .tc-number{
+    font-family:Georgia,serif;font-size:28px;font-weight:700;
+    color:var(--ink);line-height:1;
+  }
+  .tc-number-label{font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+
+  .status-dot{
+    width:11px;height:11px;border-radius:50%;flex-shrink:0;
+    box-shadow:0 0 0 3px rgba(0,0,0,.06);
+  }
+  .sd-available  {background:#28a745;}
+  .sd-occupied   {background:#dc3545;}
+  .sd-reserved   {background:#0d6efd;}
+  .sd-maintenance{background:#ffc107;}
+  .sd-inactive   {background:#adb5bd;}
+
+  .tc-status-wrap{display:flex;align-items:center;gap:7px;}
+  .tc-status-label{font-size:12px;font-weight:600;}
+
+  .tc-meta{
+    padding:10px 16px;
+    display:flex;gap:16px;flex-wrap:wrap;
+  }
+  .tc-meta-item{
+    display:flex;align-items:center;gap:5px;
+    font-size:12px;color:var(--ink-soft);
+  }
+  .tc-meta-item svg{width:13px;height:13px;flex-shrink:0;}
+
+  /* active order info box */
+  .order-info{
+    margin:0 16px 10px;
+    padding:10px 12px;
+    background:rgba(220,53,69,.06);
+    border:1px solid rgba(220,53,69,.2);
+    border-radius:8px;
+    font-size:12px;
+    line-height:1.6;
+  }
+  .order-info-row{display:flex;justify-content:space-between;gap:8px;}
+  .order-info-row .oi-label{color:var(--ink-soft);}
+  .order-info-row .oi-val{font-weight:600;color:var(--ink);}
+  .order-info a{
+    display:inline-flex;align-items:center;gap:4px;
+    margin-top:6px;font-size:11px;font-weight:600;
+    color:var(--maroon);text-decoration:none;
+  }
+  .order-info a:hover{text-decoration:underline;}
+
+  /* ── card actions ── */
+  .tc-actions{
+    margin-top:auto;
+    padding:10px 16px 14px;
+    display:flex;flex-direction:column;gap:8px;
+    border-top:1px solid var(--line);
+    /* Prevent anything inside from overflowing the card */
+    min-width:0;
+    overflow:hidden;
+  }
+
+  /* Row that holds Edit / Deactivate / Delete */
+  .tc-actions-row{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    width:100%;
+    min-width:0;
+  }
+
+  /* "Select for Order" form — full width on its own line */
+  .tc-actions-row .btn-select-form{
+    width:100%;
+    flex:0 0 100%;
+    min-width:0;
+  }
+  .tc-actions-row .btn-select-form button{
+    width:100%;
+    justify-content:center;
+  }
+
+  /* Edit and Deactivate/Activate grow equally */
+  .tc-actions-row .btn-grow{
+    flex:1 1 0;
+    justify-content:center;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  /* Delete — icon-only, fixed square, never grows/shrinks past content */
+  .tc-actions-row .btn-icon-only{
+    flex:0 0 auto;
+    width:32px;
+    padding:5px;
+    justify-content:center;
+  }
+
+  /* ── modals ── */
+  .modal-backdrop{
+    display:none;position:fixed;inset:0;
+    background:rgba(26,21,18,.55);z-index:400;
+    align-items:center;justify-content:center;padding:16px;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--paper);border-radius:var(--radius-lg);
+    padding:28px;width:100%;max-width:440px;
+    box-shadow:0 24px 60px -20px rgba(26,21,18,.45);
+    position:relative;max-height:90vh;overflow-y:auto;
+  }
+  .modal-title{font-size:17px;font-weight:700;margin:0 0 18px;}
+  .modal-close{
+    position:absolute;top:16px;right:18px;
+    background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink-soft);
+    line-height:1;padding:0;
+  }
+  .modal-close:hover{color:var(--ink);}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
+
+  /* status change dropdown */
+  .status-select-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .status-select-form select{
+    padding:6px 10px;border:1px solid var(--line);border-radius:8px;
+    font-size:12px;color:var(--ink);background:var(--paper);flex:1;
+  }
+  .status-select-form select:focus{outline:none;border-color:var(--maroon);}
+
+  /* ── toast ── */
+  .toast{
+    position:fixed;bottom:24px;right:24px;
+    background:var(--dark);color:#fff;
+    padding:11px 20px;border-radius:10px;
+    font-size:13px;font-weight:500;
+    z-index:600;
+    transform:translateY(80px);opacity:0;
+    transition:transform .3s,opacity .3s;
+    max-width:320px;
+  }
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.toast-err{background:var(--red);}
+  .toast.toast-ok{background:var(--green);}
+
+  /* empty state */
+  .empty-state{
+    text-align:center;padding:56px 24px;
+    color:var(--ink-soft);font-size:13px;
+  }
+  .empty-state svg{width:48px;height:48px;margin:0 auto 14px;display:block;opacity:.35;}
+
+  /* responsive */
+  @media(max-width:900px){
+    .summary-bar{grid-template-columns:repeat(3,1fr);}
+  }
+  @media(max-width:640px){
+    .summary-bar{grid-template-columns:repeat(2,1fr);}
+    .tables-grid{grid-template-columns:1fr;}
+    .toolbar{flex-direction:column;align-items:stretch;}
+    .search-wrap{max-width:100%;}
+  }
+  @media(max-width:360px){
+    .summary-bar{grid-template-columns:1fr 1fr;}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Summary bar ── -->
+<div class="summary-bar">
+  <div class="summary-card sc-total"       data-filter="all"         onclick="setFilter('all',this)">
+    <div class="summary-label">Total Tables</div>
+    <div class="summary-value">{{ counts.total }}</div>
+  </div>
+  <div class="summary-card sc-available"   data-filter="available"   onclick="setFilter('available',this)">
+    <div class="summary-label">Available</div>
+    <div class="summary-value">{{ counts.available|default:0 }}</div>
+  </div>
+  <div class="summary-card sc-occupied"    data-filter="occupied"    onclick="setFilter('occupied',this)">
+    <div class="summary-label">Occupied</div>
+    <div class="summary-value">{{ counts.occupied|default:0 }}</div>
+  </div>
+  <div class="summary-card sc-reserved"    data-filter="reserved"    onclick="setFilter('reserved',this)">
+    <div class="summary-label">Reserved</div>
+    <div class="summary-value">{{ counts.reserved|default:0 }}</div>
+  </div>
+  <div class="summary-card sc-maintenance" data-filter="maintenance" onclick="setFilter('maintenance',this)">
+    <div class="summary-label">Maintenance</div>
+    <div class="summary-value">{{ counts.maintenance|default:0 }}</div>
+  </div>
+</div>
+
+<!-- ── Toolbar ── -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" placeholder="Search table number…" oninput="applySearch()">
+  </div>
+  <div class="filter-pills">
+    <button class="pill active" data-filter="all"         onclick="setFilter('all',this)">All</button>
+    <button class="pill"        data-filter="available"   onclick="setFilter('available',this)">Available</button>
+    <button class="pill"        data-filter="occupied"    onclick="setFilter('occupied',this)">Occupied</button>
+    <button class="pill"        data-filter="reserved"    onclick="setFilter('reserved',this)">Reserved</button>
+    <button class="pill"        data-filter="maintenance" onclick="setFilter('maintenance',this)">Maintenance</button>
+  </div>
+  <button class="btn btn-primary" onclick="openAddModal()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+    Add Table
+  </button>
+</div>
+
+<!-- ── Table cards ── -->
+<div class="tables-grid" id="tablesGrid">
+  {% for row in enriched %}
+  {% with t=row.table o=row.active_order %}
+  <div class="tc"
+       data-status="{{ t.status }}"
+       data-number="{{ t.table_number }}"
+       data-inactive="{% if not t.is_active %}true{% else %}false{% endif %}"
+       data-hidden="false"
+       id="tc-{{ t.pk }}">
+
+    <div class="tc-head">
+      <div>
+        <div class="tc-number">{{ t.table_number }}</div>
+        <div class="tc-number-label">Table</div>
+      </div>
+      <div class="tc-status-wrap">
+        {% if not t.is_active %}
+          <span class="status-dot sd-inactive"></span>
+          <span class="tc-status-label" style="color:var(--ink-soft);">Inactive</span>
+        {% elif t.status == 'available' %}
+          <span class="status-dot sd-available"></span>
+          <span class="tc-status-label" style="color:#155724;">Available</span>
+        {% elif t.status == 'occupied' %}
+          <span class="status-dot sd-occupied"></span>
+          <span class="tc-status-label" style="color:#721c24;">Occupied</span>
+        {% elif t.status == 'reserved' %}
+          <span class="status-dot sd-reserved"></span>
+          <span class="tc-status-label" style="color:#084298;">Reserved</span>
+        {% elif t.status == 'maintenance' %}
+          <span class="status-dot sd-maintenance"></span>
+          <span class="tc-status-label" style="color:#856404;">Maintenance</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="tc-meta">
+      <div class="tc-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        {{ t.capacity }} seats
+      </div>
+      {% if t.location %}
+      <div class="tc-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.1-7-11a7 7 0 1114 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        {{ t.location }}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if o %}
+    <div class="order-info">
+      <div class="order-info-row">
+        <span class="oi-label">Order</span>
+        <span class="oi-val">{{ o.order_number }}</span>
+      </div>
+      <div class="order-info-row">
+        <span class="oi-label">Customer</span>
+        <span class="oi-val">{{ o.customer_name }}</span>
+      </div>
+      <div class="order-info-row">
+        <span class="oi-label">Status</span>
+        <span class="oi-val badge badge-{{ o.status }}">{{ o.get_status_display }}</span>
+      </div>
+      <div class="order-info-row">
+        <span class="oi-label">Total</span>
+        <span class="oi-val">Rs. {{ o.total|floatformat:0 }}</span>
+      </div>
+      <div class="order-info-row">
+        <span class="oi-label">Time</span>
+        <span class="oi-val">{{ o.created_at|date:"g:i A" }}</span>
+      </div>
+      <a href="{% url 'dashboard:order_detail' o.pk %}">
+        View Order
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+    {% endif %}
+
+    <div class="tc-actions">
+      <!-- Status change -->
+      <form method="post" action="{% url 'dashboard:table_change_status' t.pk %}"
+            class="status-select-form ajax-status-form" data-table-id="{{ t.pk }}">
+        {% csrf_token %}
+        <select name="status" class="form-input" style="padding:6px 10px;font-size:12px;">
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if t.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Set</button>
+      </form>
+
+      <!-- Ordering + management buttons row -->
+      <div class="tc-actions-row">
+        {% if t.is_selectable_by_customer %}
+        <form method="post" action="{% url 'orders:select_table' %}" class="btn-select-form">
+          {% csrf_token %}
+          <input type="hidden" name="table_id" value="{{ t.pk }}">
+          <button type="submit" class="btn btn-success btn-sm">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            Select for Order
+          </button>
+        </form>
+        {% endif %}
+        <button class="btn btn-outline btn-sm btn-grow" onclick="openEditModal({{ t.pk }},'{{ t.table_number }}','{{ t.capacity }}','{{ t.location|escapejs }}','{{ t.status }}')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit
+        </button>
+        <button class="btn btn-outline btn-sm btn-grow"
+                onclick="toggleActive({{ t.pk }}, {{ t.is_active|yesno:'true,false' }})"
+                title="{% if t.is_active %}Deactivate{% else %}Activate{% endif %} table">
+          {% if t.is_active %}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64A9 9 0 115.64 17.36"/><path d="M12 2v10"/></svg>
+          {% else %}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10M5.64 17.36A9 9 0 1018.36 6.64"/></svg>
+          {% endif %}
+          {% if t.is_active %}Deactivate{% else %}Activate{% endif %}
+        </button>
+        {% if not o and t.status != 'occupied' %}
+        <button class="btn btn-danger btn-sm btn-icon-only"
+                onclick="confirmDelete({{ t.pk }}, '{{ t.table_number }}')"
+                title="Delete table">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+  {% endwith %}
+  {% endfor %}
+</div>
+
+{% if not enriched %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="8" width="18" height="3" rx="1"/><path d="M6 11v6M18 11v6M4 20h16"/></svg>
+  No tables yet. Click <strong>Add Table</strong> to create your first table.
+</div>
+{% endif %}
+
+<!-- ── Add Table Modal ── -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addModal')">&times;</button>
+    <div class="modal-title">Add New Table</div>
+    <form method="post" action="{% url 'dashboard:table_add' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Table Number *</label>
+        <input type="number" name="table_number" class="form-input" min="1" required placeholder="e.g. 1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capacity (seats) *</label>
+        <input type="number" name="capacity" class="form-input" min="1" required placeholder="e.g. 4">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        <input type="text" name="location" class="form-input" maxlength="100" placeholder="e.g. Indoor, Terrace, Window…">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Initial Status</label>
+        <select name="status" class="form-input">
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if val == 'available' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Table</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Edit Table Modal ── -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('editModal')">&times;</button>
+    <div class="modal-title">Edit Table</div>
+    <form method="post" id="editForm" action="">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Table Number *</label>
+        <input type="number" name="table_number" id="editNumber" class="form-input" min="1" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capacity (seats) *</label>
+        <input type="number" name="capacity" id="editCapacity" class="form-input" min="1" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        <input type="text" name="location" id="editLocation" class="form-input" maxlength="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select name="status" id="editStatus" class="form-input">
+          {% for val, label in status_choices %}
+          <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Delete Confirm Modal ── -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal" style="max-width:360px;">
+    <button class="modal-close" onclick="closeModal('deleteModal')">&times;</button>
+    <div class="modal-title" style="color:var(--red);">Delete Table</div>
+    <p style="font-size:13px;color:var(--ink-soft);margin:0 0 6px;">
+      Are you sure you want to delete <strong id="deleteLabel"></strong>?
+    </p>
+    <p style="font-size:12px;color:var(--ink-soft);margin:0;">
+      This cannot be undone. Tables with order history cannot be deleted — deactivate them instead.
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeModal('deleteModal')">Cancel</button>
+      <button type="button" class="btn btn-danger" id="deleteConfirmBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+var CSRF = '{{ csrf_token }}';
+
+/* ── toast ── */
+var _toastTimer;
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'err' ? ' toast-err' : type === 'ok' ? ' toast-ok' : '');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3500);
+}
+
+/* ── modals ── */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close on backdrop click
+document.querySelectorAll('.modal-backdrop').forEach(function(bd) {
+  bd.addEventListener('click', function(e) {
+    if (e.target === bd) closeModal(bd.id);
+  });
+});
+
+function openAddModal() { openModal('addModal'); }
+
+function openEditModal(pk, number, capacity, location, status) {
+  document.getElementById('editForm').action = '/staff/tables/' + pk + '/edit/';
+  document.getElementById('editNumber').value   = number;
+  document.getElementById('editCapacity').value = capacity;
+  document.getElementById('editLocation').value = location;
+  document.getElementById('editStatus').value   = status;
+  openModal('editModal');
+}
+
+/* ── delete ── */
+var _deletePk = null;
+function confirmDelete(pk, number) {
+  _deletePk = pk;
+  document.getElementById('deleteLabel').textContent = 'Table ' + number;
+  openModal('deleteModal');
+}
+document.getElementById('deleteConfirmBtn').addEventListener('click', function() {
+  if (!_deletePk) return;
+  fetch('/staff/tables/' + _deletePk + '/delete/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(d) {
+    if (d.ok) {
+      closeModal('deleteModal');
+      var card = document.getElementById('tc-' + _deletePk);
+      if (card) card.remove();
+      showToast('Table deleted.', 'ok');
+    } else {
+      closeModal('deleteModal');
+      showToast(d.error || 'Could not delete.', 'err');
+    }
+  })
+  .catch(function(){ showToast('Network error.', 'err'); });
+});
+
+/* ── ajax status change ── */
+document.querySelectorAll('.ajax-status-form').forEach(function(form) {
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var pk  = form.getAttribute('data-table-id');
+    var sel = form.querySelector('select[name="status"]');
+    var newStatus = sel.value;
+
+    fetch('/staff/tables/' + pk + '/status/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': CSRF,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: 'status=' + encodeURIComponent(newStatus)
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d) {
+      if (d.ok) {
+        // Update card status indicators without page reload
+        var card = document.getElementById('tc-' + pk);
+        if (card) {
+          card.setAttribute('data-status', d.status);
+          var dot   = card.querySelector('.status-dot');
+          var label = card.querySelector('.tc-status-label');
+          var dotMap   = {available:'sd-available',occupied:'sd-occupied',reserved:'sd-reserved',maintenance:'sd-maintenance'};
+          var colorMap = {available:'#155724',occupied:'#721c24',reserved:'#084298',maintenance:'#856404'};
+          dot.className   = 'status-dot ' + (dotMap[d.status] || '');
+          label.textContent = d.status_display;
+          label.style.color = colorMap[d.status] || 'var(--ink)';
+        }
+        showToast('Status updated to ' + d.status_display, 'ok');
+        applyCurrentFilter();
+      } else {
+        showToast(d.error || 'Could not update status.', 'err');
+        sel.value = card ? card.getAttribute('data-status') : sel.value; // revert
+      }
+    })
+    .catch(function(){ showToast('Network error.', 'err'); });
+  });
+});
+
+/* ── toggle active ── */
+function toggleActive(pk, isActive) {
+  fetch('/staff/tables/' + pk + '/toggle/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(d) {
+    if (d.ok) {
+      showToast('Table ' + d.verb + '.', 'ok');
+      // Reload to reflect deactivation state accurately
+      window.location.reload();
+    } else {
+      showToast(d.error || 'Could not update.', 'err');
+    }
+  })
+  .catch(function(){ showToast('Network error.', 'err'); });
+}
+
+/* ── filters ── */
+var _activeFilter = 'all';
+var _activeSearch = '';
+
+function setFilter(filter, btn) {
+  _activeFilter = filter;
+  // update pill buttons
+  document.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('[data-filter="' + filter + '"]').forEach(function(el){
+    if (el.classList.contains('pill')) el.classList.add('active');
+  });
+  applyCurrentFilter();
+}
+
+function applySearch() {
+  _activeSearch = document.getElementById('searchInput').value.trim().toLowerCase();
+  applyCurrentFilter();
+}
+
+function applyCurrentFilter() {
+  document.querySelectorAll('.tc').forEach(function(card) {
+    var status  = card.getAttribute('data-status');
+    var number  = card.getAttribute('data-number');
+    var filterOk = (_activeFilter === 'all') || (status === _activeFilter);
+    var searchOk = !_activeSearch || number.includes(_activeSearch);
+    card.setAttribute('data-hidden', (filterOk && searchOk) ? 'false' : 'true');
+  });
+}
+
+/* ── keyboard: Escape closes modals ── */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    ['addModal','editModal','deleteModal'].forEach(closeModal);
+  }
+});
+
+/* ── open add modal if redirected back after error ── */
+{% if messages %}
+{% for msg in messages %}{% if 'already exists' in msg.message or 'valid' in msg.message %}
+openAddModal();
+{% endif %}{% endfor %}
+{% endif %}
+</script>
+{% endblock %}

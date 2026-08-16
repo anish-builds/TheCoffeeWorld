@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout | Coffee World</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--dark:#1a1512;--maroon:#4a1420;--maroon-light:#6b1f2e;--gold:#e0a53c;--ink:#2b2019;--ink-soft:#6b5f56;--offwhite:#f7f3ec;--paper:#fffdfa;--line:#e4d9c8;--red:#9b2335;}
+    *,*::before,*::after{box-sizing:border-box;}
+    body{margin:0;font-family:'Jost',sans-serif;background:var(--offwhite);color:var(--ink);min-height:100vh;}
+    a{color:inherit;text-decoration:none;}
+    .site-header{background:rgba(26,21,18,0.97);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;}
+    .logo{font-family:'Playfair Display',serif;font-style:italic;font-weight:600;font-size:20px;color:#fff;}
+    .container{max-width:640px;margin:0 auto;padding:0 24px;}
+    .section{padding:40px 0;}
+    h1{font-family:'Playfair Display',serif;font-size:28px;margin:0 0 24px;}
+    .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:16px;}
+    .card-title{font-weight:600;font-size:15px;margin-bottom:16px;}
+    .form-group{margin-bottom:16px;}
+    .form-label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--ink-soft);letter-spacing:.05em;text-transform:uppercase;}
+    .form-input{display:block;width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink);background:var(--paper);font-family:'Jost',sans-serif;transition:border-color .2s,box-shadow .2s;}
+    .form-input:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 3px rgba(74,20,32,0.09);}
+    textarea.form-input{resize:vertical;}
+    .form-error{font-size:11px;color:var(--red);margin-top:4px;}
+    .order-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;}
+    .order-line:last-child{border-bottom:none;}
+    .totals-line{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;}
+    .totals-line.grand{font-weight:700;font-size:16px;padding-top:10px;border-top:2px solid var(--line);margin-top:6px;}
+    .table-tag{background:var(--offwhite);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px;display:inline-block;margin-bottom:16px;}
+    .table-tag strong{color:var(--gold);}
+    .btn{display:block;width:100%;padding:14px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none;text-align:center;font-family:'Jost',sans-serif;transition:background .2s;margin-bottom:10px;}
+    .btn-primary{background:var(--maroon);color:#fff;}
+    .btn-primary:hover{background:var(--maroon-light);}
+    .btn-outline{background:transparent;border:1px solid var(--line);color:var(--ink);}
+    .btn-outline:hover{border-color:var(--maroon);color:var(--maroon);}
+    .msg-error{background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;padding:10px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;}
+    .msg-success{background:#d4edda;color:#155724;border:1px solid #c3e6cb;padding:10px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <a href="/" class="logo">Coffee World</a>
+</header>
+
+<section class="section">
+  <div class="container">
+    <h1>Confirm Your Order</h1>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div class="msg-{% if msg.tags == 'error' %}error{% else %}success{% endif %}">{{ msg }}</div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="table-tag">Table <strong>{{ table.table_number }}</strong>{% if table.location %} · {{ table.location }}{% endif %}</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;">
+      <!-- Order summary -->
+      <div class="card">
+        <div class="card-title">Your Items</div>
+        {% for line in cart_lines %}
+        <div class="order-line">
+          <span>{{ line.item.name }} <span style="color:var(--ink-soft);">×{{ line.qty }}</span></span>
+          <span>Rs. {{ line.line_total|floatformat:0 }}</span>
+        </div>
+        {% endfor %}
+        <div style="margin-top:12px;">
+          <div class="totals-line"><span>Subtotal</span><span>Rs. {{ totals.subtotal|floatformat:2 }}</span></div>
+          <div class="totals-line"><span>VAT 13%</span><span>Rs. {{ totals.tax|floatformat:2 }}</span></div>
+          <div class="totals-line grand"><span>Total</span><span>Rs. {{ totals.total|floatformat:2 }}</span></div>
+        </div>
+      </div>
+
+      <!-- Customer form -->
+      <div>
+        <form method="post">
+          {% csrf_token %}
+          <div class="card">
+            <div class="card-title">Your Details</div>
+            <div class="form-group">
+              <label class="form-label" for="id_customer_name">Your Name *</label>
+              <input type="text" name="customer_name" id="id_customer_name"
+                class="form-input" value="{{ form.customer_name.value|default:'' }}"
+                placeholder="e.g. Priya Sharma" autocomplete="name" required>
+              {% if form.customer_name.errors %}
+              {% for err in form.customer_name.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+              {% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="id_customer_phone">Phone (optional)</label>
+              <input type="tel" name="customer_phone" id="id_customer_phone"
+                class="form-input" value="{{ form.customer_phone.value|default:'' }}"
+                placeholder="e.g. 9800000000" autocomplete="tel">
+              {% if form.customer_phone.errors %}
+              {% for err in form.customer_phone.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+              {% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="id_note">Order Note</label>
+              <textarea name="note" id="id_note" class="form-input" rows="2"
+                placeholder="Allergy info, special requests…">{{ form.note.value|default:'' }}</textarea>
+              {% if form.note.errors %}
+              {% for err in form.note.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+              {% endif %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Place Order →</button>
+          <a href="{% url 'orders:menu_order' %}" class="btn btn-outline">← Back to Menu</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{% extends "base_staff.html" %}
+{% block title %}Menu Management{% endblock %}
+{% block page_title %}Menu Management{% endblock %}
+
+{% block content %}
+{% for category in categories %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header">
+    <span class="card-title">{{ category.name }}</span>
+    <span style="font-size:12px;color:var(--ink-soft);">
+      {% if category.is_active %}Active{% else %}<em>Inactive</em>{% endif %}
+    </span>
+  </div>
+  {% if category.menu_items.all %}
+  <table class="data-table">
+    <thead>
+      <tr><th>Item</th><th>Price</th><th>Available</th><th>Featured</th><th>Toggle</th></tr>
+    </thead>
+    <tbody>
+      {% for item in category.menu_items.all %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>Rs. {{ item.price|floatformat:0 }}</td>
+        <td>
+          {% if item.is_available %}
+          <span class="badge badge-available">Yes</span>
+          {% else %}
+          <span class="badge badge-cancelled">No</span>
+          {% endif %}
+        </td>
+        <td>{% if item.is_featured %}⭐{% else %}—{% endif %}</td>
+        <td>
+          <form method="post" action="{% url 'dashboard:menu_item_toggle' item.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm {% if item.is_available %}btn-warning{% else %}btn-success{% endif %}">
+              {% if item.is_available %}Mark Unavailable{% else %}Mark Available{% endif %}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--ink-soft);font-size:13px;">No items in this category.</p>
+  {% endif %}
+</div>
+{% empty %}
+<p style="text-align:center;padding:32px;color:var(--ink-soft);">
+  No categories yet. <a href="{% url 'admin:menu_menucategory_add' %}" style="color:var(--maroon);">Add categories in admin</a>.
+</p>
+{% endfor %}
+
+<p style="font-size:12px;color:var(--ink-soft);">
+  For full menu editing (prices, descriptions, images), use the <a href="{% url 'admin:menu_menuitem_changelist' %}" style="color:var(--maroon);">Django admin</a>.
+</p>
+{% endblock %}

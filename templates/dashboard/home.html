@@ -1,0 +1,427 @@
+{% extends "base_staff.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── stat cards ── */
+  .stats-grid{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:14px;
+    margin-bottom:24px;
+  }
+  .stat-card{
+    background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius-md);padding:16px 18px;
+    box-shadow:var(--shadow);
+  }
+  .stat-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;}
+  .stat-value{font-size:28px;font-weight:700;line-height:1;}
+  .stat-sub{font-size:11px;color:var(--ink-soft);margin-top:4px;}
+  .sv-pending   .stat-value{color:#856404;}
+  .sv-confirmed .stat-value{color:#084298;}
+  .sv-paid      .stat-value{color:#155724;}
+  .sv-revenue   .stat-value{font-size:22px;color:var(--maroon);}
+
+  /* ── two-column kanban ── */
+  .kanban{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+    margin-bottom:24px;
+  }
+  .kanban-col{
+    background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius-md);overflow:hidden;
+    box-shadow:var(--shadow);
+    display:flex;flex-direction:column;
+  }
+  .kanban-head{
+    padding:12px 16px;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--line);
+  }
+  .kanban-title{font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;}
+  .kanban-badge{
+    border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;
+  }
+  .kb-pending   .kanban-head{background:#fffdf0;}
+  .kb-pending   .kanban-badge{background:#fff3cd;color:#856404;}
+  .kb-confirmed .kanban-head{background:#f0f4ff;}
+  .kb-confirmed .kanban-badge{background:#cfe2ff;color:#084298;}
+
+  .kanban-body{flex:1;overflow-y:auto;max-height:480px;}
+  .kanban-empty{
+    padding:32px 16px;text-align:center;
+    color:var(--ink-soft);font-size:13px;
+  }
+
+  /* ── order card in kanban ── */
+  .ok{
+    padding:12px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .ok:last-child{border-bottom:none;}
+  .ok-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .ok-num{font-weight:700;font-size:13px;color:var(--maroon);}
+  .ok-time{font-size:11px;color:var(--ink-soft);}
+  .ok-meta{font-size:12px;color:var(--ink-soft);margin-bottom:8px;line-height:1.5;}
+  .ok-meta strong{color:var(--ink);}
+  .ok-items{
+    font-size:11.5px;color:var(--ink-soft);
+    margin-bottom:8px;line-height:1.6;
+  }
+  .ok-total{
+    font-size:13px;font-weight:700;color:var(--ink);
+    margin-bottom:8px;
+  }
+  .ok-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .ok-actions form{margin:0;}
+
+  /* ── bottom row ── */
+  .bottom-grid{
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:18px;
+  }
+
+  /* ── table grid ── */
+  .table-grid{
+    display:flex;flex-wrap:wrap;gap:10px;
+  }
+  .tg-cell{
+    border-radius:10px;padding:12px 14px;
+    min-width:80px;text-align:center;
+    border:1px solid transparent;
+    cursor:default;
+    transition:transform .15s;
+  }
+  .tg-cell:hover{transform:translateY(-2px);}
+  .tg-available  {background:#d4edda;border-color:#b8dfc6;}
+  .tg-occupied   {background:#f8d7da;border-color:#f0b8bd;}
+  .tg-reserved   {background:#cfe2ff;border-color:#b0cff8;}
+  .tg-maintenance{background:#fff3cd;border-color:#f0dea8;}
+  .tg-inactive   {background:#e9ecef;border-color:#ced4da;opacity:.6;}
+  .tg-num{font-size:20px;font-weight:700;line-height:1;}
+  .tg-status{font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-top:3px;opacity:.85;}
+  .tg-order{font-size:10px;margin-top:2px;font-weight:600;}
+
+  /* ── recent paid ── */
+  .paid-list{font-size:12.5px;}
+  .paid-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line);
+    gap:8px;
+  }
+  .paid-row:last-child{border-bottom:none;}
+  .paid-num{font-weight:600;color:var(--maroon);}
+  .paid-info{color:var(--ink-soft);font-size:11px;}
+  .paid-amt{font-weight:700;white-space:nowrap;}
+
+  /* ── revenue chart ── */
+  .rev-chart{
+    display:flex;align-items:flex-end;gap:8px;
+    height:80px;padding-top:8px;
+  }
+  .rev-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .rev-bar{
+    width:100%;background:var(--maroon);border-radius:4px 4px 0 0;
+    min-height:4px;transition:height .4s ease;
+  }
+  .rev-day{font-size:10px;color:var(--ink-soft);}
+
+  /* ── responsive ── */
+  @media(max-width:1100px){
+    .stats-grid{grid-template-columns:repeat(3,1fr);}
+    .bottom-grid{grid-template-columns:1fr;}
+  }
+  @media(max-width:860px){
+    .kanban{grid-template-columns:1fr;}
+    .stats-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media(max-width:480px){
+    .stats-grid{grid-template-columns:1fr 1fr;}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Stat cards ── -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Today's Orders</div>
+    <div class="stat-value" id="s-orders">{{ stats.orders_today }}</div>
+  </div>
+  <div class="stat-card sv-pending">
+    <div class="stat-label">Pending</div>
+    <div class="stat-value" id="s-pending">{{ stats.pending }}</div>
+    <div class="stat-sub">awaiting confirm</div>
+  </div>
+  <div class="stat-card sv-confirmed">
+    <div class="stat-label">Confirmed</div>
+    <div class="stat-value" id="s-confirmed">{{ stats.confirmed }}</div>
+    <div class="stat-sub">being prepared</div>
+  </div>
+  <div class="stat-card sv-paid">
+    <div class="stat-label">Paid</div>
+    <div class="stat-value" id="s-paid">{{ stats.paid }}</div>
+    <div class="stat-sub">completed today</div>
+  </div>
+  <div class="stat-card sv-revenue">
+    <div class="stat-label">Revenue Today</div>
+    <div class="stat-value" id="s-revenue">Rs.&nbsp;{{ stats.revenue_today|floatformat:0 }}</div>
+  </div>
+</div>
+
+<!-- ── Kanban: Pending | Confirmed ── -->
+<div class="kanban">
+
+  <!-- Pending column -->
+  <div class="kanban-col kb-pending">
+    <div class="kanban-head">
+      <span class="kanban-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#856404" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Pending
+      </span>
+      <span class="kanban-badge">{{ pending_orders|length }}</span>
+    </div>
+    <div class="kanban-body">
+      {% if pending_orders %}
+        {% for order in pending_orders %}
+        <div class="ok" id="ok-{{ order.pk }}">
+          <div class="ok-top">
+            <a href="{% url 'dashboard:order_detail' order.pk %}" class="ok-num">{{ order.order_number }}</a>
+            <span class="ok-time">{{ order.created_at|date:"g:i A" }}</span>
+          </div>
+          <div class="ok-meta">
+            <strong>Table {{ order.table.table_number }}</strong> &nbsp;·&nbsp; {{ order.customer_name }}
+          </div>
+          <div class="ok-items">
+            {% for item in order.items.all %}
+              {{ item.quantity }}× {{ item.menu_item.name }}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+          </div>
+          <div class="ok-total">Rs. {{ order.total|floatformat:0 }}</div>
+          <div class="ok-actions">
+            <form method="post" action="{% url 'dashboard:order_change_status' order.pk %}" class="status-form">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="confirmed">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="btn btn-primary btn-sm">✓ Confirm</button>
+            </form>
+            <a href="{% url 'dashboard:order_detail' order.pk %}" class="btn btn-outline btn-sm">Details</a>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="kanban-empty">No pending orders</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Confirmed column -->
+  <div class="kanban-col kb-confirmed">
+    <div class="kanban-head">
+      <span class="kanban-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#084298" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Confirmed
+      </span>
+      <span class="kanban-badge">{{ confirmed_orders|length }}</span>
+    </div>
+    <div class="kanban-body">
+      {% if confirmed_orders %}
+        {% for order in confirmed_orders %}
+        <div class="ok" id="ok-{{ order.pk }}">
+          <div class="ok-top">
+            <a href="{% url 'dashboard:order_detail' order.pk %}" class="ok-num">{{ order.order_number }}</a>
+            <span class="ok-time">{{ order.created_at|date:"g:i A" }}</span>
+          </div>
+          <div class="ok-meta">
+            <strong>Table {{ order.table.table_number }}</strong> &nbsp;·&nbsp; {{ order.customer_name }}
+          </div>
+          <div class="ok-items">
+            {% for item in order.items.all %}
+              {{ item.quantity }}× {{ item.menu_item.name }}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+          </div>
+          <div class="ok-total">Rs. {{ order.total|floatformat:0 }}</div>
+          <div class="ok-actions">
+            <form method="post" action="{% url 'dashboard:order_change_status' order.pk %}" class="status-form">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="paid">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="btn btn-success btn-sm">$ Mark Paid</button>
+            </form>
+            <a href="{% url 'dashboard:order_bill' order.pk %}" class="btn btn-outline btn-sm" target="_blank">🖨 Bill</a>
+            <a href="{% url 'dashboard:order_detail' order.pk %}" class="btn btn-outline btn-sm">Details</a>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="kanban-empty">No confirmed orders</div>
+      {% endif %}
+    </div>
+  </div>
+
+</div><!-- /.kanban -->
+
+<!-- ── Bottom row: Tables + Recent Paid ── -->
+<div class="bottom-grid">
+
+  <!-- Tables overview -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Tables</span>
+      <a href="{% url 'dashboard:table_list' %}" class="btn btn-outline btn-sm">Manage</a>
+    </div>
+    {% if tables_enriched %}
+    <div class="table-grid">
+      {% for row in tables_enriched %}
+      {% with t=row.table o=row.order %}
+      <div class="tg-cell {% if not t.is_active %}tg-inactive{% else %}tg-{{ t.status }}{% endif %}"
+           title="Table {{ t.table_number }}{% if o %} — {{ o.order_number }}{% endif %}">
+        <div class="tg-num">{{ t.table_number }}</div>
+        <div class="tg-status">{% if not t.is_active %}Inactive{% else %}{{ t.get_status_display }}{% endif %}</div>
+        <div class="tg-order">{{ t.capacity }}p{% if o %}&nbsp;·&nbsp;#{{ o.order_number|slice:"8:" }}{% endif %}</div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--ink-soft);font-size:13px;text-align:center;padding:20px 0;">
+      No tables yet. <a href="{% url 'dashboard:table_list' %}" style="color:var(--maroon);">Add tables →</a>
+    </p>
+    {% endif %}
+  </div>
+
+  <!-- Right side: Revenue chart + Recent paid -->
+  <div style="display:flex;flex-direction:column;gap:18px;">
+
+    <!-- Revenue chart -->
+    <div class="card">
+      <div class="card-header" style="margin-bottom:8px;">
+        <span class="card-title">Revenue — Last 7 Days</span>
+      </div>
+      {% with max_val=weekly_revenue %}
+      <div class="rev-chart">
+        {% for row in weekly_revenue %}
+        <div class="rev-bar-wrap">
+          {% if row.revenue > 0 %}
+          <div class="rev-bar" style="height:{% widthratio row.revenue 1 1 %}px;max-height:60px;height:calc({% widthratio row.revenue 10000 60 %}px + 4px);"></div>
+          {% else %}
+          <div class="rev-bar" style="height:4px;opacity:.3;"></div>
+          {% endif %}
+          <span class="rev-day">{{ row.date }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endwith %}
+    </div>
+
+    <!-- Recent paid -->
+    <div class="card" style="flex:1;">
+      <div class="card-header" style="margin-bottom:8px;">
+        <span class="card-title">Recent Paid</span>
+        <a href="{% url 'dashboard:order_list' %}?status=paid" class="btn btn-outline btn-sm">All</a>
+      </div>
+      {% if recent_paid %}
+      <div class="paid-list">
+        {% for order in recent_paid %}
+        <div class="paid-row">
+          <div>
+            <div class="paid-num">
+              <a href="{% url 'dashboard:order_detail' order.pk %}" style="color:var(--maroon);">{{ order.order_number }}</a>
+            </div>
+            <div class="paid-info">Table {{ order.table.table_number }} · {{ order.customer_name }}</div>
+          </div>
+          <div class="paid-amt">Rs.&nbsp;{{ order.total|floatformat:0 }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--ink-soft);font-size:13px;text-align:center;padding:16px 0;">No paid orders yet today.</p>
+      {% endif %}
+    </div>
+
+  </div><!-- /.right side -->
+
+</div><!-- /.bottom-grid -->
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+var CSRF = '{{ csrf_token }}';
+
+/* ── AJAX status change on kanban cards ──────────────────────────────────── */
+document.querySelectorAll('.status-form').forEach(function(form) {
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var status = form.querySelector('[name="status"]').value;
+    var action = form.getAttribute('action');
+    var btn = form.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+
+    fetch(action, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': CSRF,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: 'status=' + encodeURIComponent(status)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.ok) {
+        // Remove the card from the kanban column
+        var okId = form.closest('.ok');
+        if (okId) {
+          okId.style.transition = 'opacity .3s';
+          okId.style.opacity = '0';
+          setTimeout(function() {
+            okId.remove();
+            refreshStats();
+          }, 300);
+        }
+      } else {
+        alert(d.error || 'Could not update order status.');
+        if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || 'Submit'; }
+      }
+    })
+    .catch(function() {
+      alert('Network error. Please refresh the page.');
+      if (btn) { btn.disabled = false; }
+    });
+  });
+
+  // Store original button text
+  var btn = form.querySelector('button[type="submit"]');
+  if (btn) btn.setAttribute('data-orig', btn.textContent);
+});
+
+/* ── Poll stats every 30 seconds ──────────────────────────────────────────── */
+function refreshStats() {
+  fetch("{% url 'dashboard:stats_api' %}", {
+    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    var el = function(id, val) {
+      var e = document.getElementById(id);
+      if (e) e.textContent = val;
+    };
+    el('s-orders',    d.orders_today);
+    el('s-pending',   d.pending);
+    el('s-confirmed', d.confirmed);
+    el('s-paid',      d.paid);
+    el('s-revenue',   'Rs.\u00a0' + Number(d.revenue_today).toLocaleString('en-IN', {maximumFractionDigits:0}));
+  })
+  .catch(function() {}); // silent fail on poll
+}
+setInterval(refreshStats, 30000);
+</script>
+{% endblock %}
